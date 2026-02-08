@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Orbit Hub – Tic Tac Toe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+  --bg:#0f1220;
+  --card:#1c1f3a;
+  --accent:#00ffd5;
+  --win:#00ff88;
+  --text:#ffffff;
+}
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+.container{
+  background:var(--card);
+  padding:20px;
+  border-radius:16px;
+  text-align:center;
+  width:330px;
+  animation:fadeIn 1s ease;
+}
+@keyframes fadeIn{
+  from{opacity:0;transform:scale(.9)}
+  to{opacity:1;transform:scale(1)}
+}
+h1{
+  margin:0 0 10px;
+  color:var(--accent);
+}
+button{
+  padding:10px 16px;
+  border:none;
+  border-radius:8px;
+  background:var(--accent);
+  color:#000;
+  font-weight:bold;
+  cursor:pointer;
+  margin:5px;
+  transition:.3s;
+}
+button:hover{transform:scale(1.05)}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin:20px 0;
+}
+.cell{
+  height:90px;
+  font-size:48px;
+  background:#0b0e25;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  cursor:pointer;
+  border-radius:12px;
+  transition:.2s;
+}
+.cell:hover{background:#131651}
+.win{
+  background:var(--win)!important;
+  color:#000;
+}
+.hidden{display:none}
+.status{
+  margin:10px 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Tic Tac Toe</h1>
+
+  <div id="modeSelect">
+    <p>Select Mode</p>
+    <button onclick="startGame('cpu')">🤖 Vs Computer</button>
+    <button id="humanBtn" onclick="startGame('human')">👤 Vs Human</button>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="status" id="status"></div>
+    <div class="grid" id="grid"></div>
+    <button onclick="resetGame()">Restart</button>
+  </div>
+</div>
+
+<script>
+/* ---------- TEMP USER ID (session only) ---------- */
+let userID = "user-" + Math.floor(Math.random()*100000);
+sessionStorage.setItem("tempUser", userID);
+
+/* ---------- SIMPLE ONLINE DETECT (Option B) ---------- */
+let onlineUsers = JSON.parse(localStorage.getItem("onlineUsers")||"[]");
+onlineUsers.push(userID);
+localStorage.setItem("onlineUsers", JSON.stringify(onlineUsers));
+
+if(onlineUsers.length < 2){
+  document.getElementById("humanBtn").disabled = true;
+  document.getElementById("humanBtn").innerText = "👤 Human (No player)";
+}
+
+/* ---------- GAME LOGIC ---------- */
+const grid = document.getElementById("grid");
+const statusText = document.getElementById("status");
+let board, currentPlayer, mode, gameOver;
+
+function startGame(m){
+  mode = m;
+  board = ["","","","","","","","",""];
+  currentPlayer = "X";
+  gameOver = false;
+  document.getElementById("modeSelect").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  statusText.innerText = "Turn: X";
+  grid.innerHTML="";
+  board.forEach((_,i)=>{
+    let cell=document.createElement("div");
+    cell.className="cell";
+    cell.onclick=()=>makeMove(i);
+    grid.appendChild(cell);
+  });
+}
+
+function makeMove(i){
+  if(board[i] || gameOver) return;
+  board[i]=currentPlayer;
+  grid.children[i].innerText=currentPlayer;
+  if(checkWin()){
+    statusText.innerText=currentPlayer+" Wins!";
+    gameOver=true;
+    return;
+  }
+  if(!board.includes("")){
+    statusText.innerText="Draw!";
+    gameOver=true;
+    return;
+  }
+  currentPlayer = currentPlayer==="X"?"O":"X";
+  statusText.innerText="Turn: "+currentPlayer;
+
+  if(mode==="cpu" && currentPlayer==="O"){
+    setTimeout(cpuMove,500);
+  }
+}
+
+function cpuMove(){
+  let empty = board.map((v,i)=>v==""?i:null).filter(v=>v!==null);
+  let move = empty[Math.floor(Math.random()*empty.length)];
+  makeMove(move);
+}
+
+function checkWin(){
+  const wins=[
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  return wins.some(w=>{
+    if(board[w[0]] && board[w[0]]===board[w[1]] && board[w[1]]===board[w[2]]){
+      w.forEach(i=>grid.children[i].classList.add("win"));
+      return true;
+    }
+  });
+}
+
+function resetGame(){
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("modeSelect").classList.remove("hidden");
+}
+
+/* ---------- REMOVE USER ON EXIT ---------- */
+window.addEventListener("beforeunload",()=>{
+  let users=JSON.parse(localStorage.getItem("onlineUsers")||"[]");
+  users=users.filter(u=>u!==userID);
+  localStorage.setItem("onlineUsers",JSON.stringify(users));
+});
+</script>
+
+</body>
+</html>
